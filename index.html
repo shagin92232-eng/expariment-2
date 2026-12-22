@@ -10,6 +10,10 @@
       padding: 0;
     }
 
+    #issue-datetime {
+      text-align: left;
+    }
+
     #pages canvas {
       display: block;
       margin: 0 0 12px;
@@ -24,12 +28,31 @@
   </style>
 </head>
 <body>
+  <p id="issue-datetime">ইস্যুর  তারিখ : <span id="issue-date">DD/MM/YYYY</span><br>ইস্যুর  সময় : <span id="issue-time">HH:MM:SS</span></p>
   <main id="pages"></main>
   <p id="error" role="alert" hidden>Unable to load the PDF.</p>
 
   <script type="module">
     import * as pdfjsLib from
       "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs";
+
+    const now = new Date();
+    const dateTimeParts = new Intl.DateTimeFormat("en-GB-u-nu-latn", {
+      timeZone: "Asia/Dhaka",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(now);
+    const datePart = type => dateTimeParts.find(part => part.type === type).value;
+
+    document.getElementById("issue-date").textContent =
+      `${datePart("day")}/${datePart("month")}/${datePart("year")}`;
+    document.getElementById("issue-time").textContent =
+      `${datePart("hour")}:${datePart("minute")}:${datePart("second")}`;
 
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs";
