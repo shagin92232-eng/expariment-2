@@ -3,34 +3,14 @@ import * as pdfjsLib from
 
 const DEBUG_COORDS = false;
 const PDF_SCALE = 1.5;
-const ISSUE_OVERLAY = {
-  date: {
-    box: {
-      x: 28.6,
-      y: 218.98,
-      width: 200.37,
-      height: 22.57,
-      bgColor: "#ffffff"
-    },
-    segments: [
-      { text: "ইস্যুর তারিখ", va: -35 },
-      { text: "\t: DD/MM/YYYY", va: 0, value: "date" }
-    ]
-  },
-  time: {
-    box: {
-      x: 30.3,
-      y: 244.07,
-      width: 172.34,
-      height: 22.57,
-      bgColor: "#ffffff"
-    },
-    segments: [
-      { text: "ইস্যুর ", va: -35 },
-      { text: "সময়", va: -100 },
-      { text: "\t\t: HH:MM:SS", va: 10, value: "time" }
-    ]
-  }
+const OVERLAY_CONFIG = {
+  x: 28.6,
+  y: 218.98,
+  colonOffsetX: 136,
+  fontSizePx: 22.67,
+  rowGapPx: 2.52,
+  maskWidth: 265,
+  maskHeight: 22.57
 };
 
 document.addEventListener("contextmenu", event => event.preventDefault());
@@ -61,80 +41,79 @@ function localDateTime() {
   };
 }
 
-function addRow(overlay, key, value) {
-  const rowConfig = ISSUE_OVERLAY[key];
-  const box = document.createElement("div");
-  box.className = "overlay-box";
-  Object.assign(box.style, {
-    left: `${rowConfig.box.x}px`,
-    top: `${rowConfig.box.y}px`,
-    width: `${rowConfig.box.width}px`,
-    height: `${rowConfig.box.height}px`,
-    backgroundColor: rowConfig.box.bgColor
-  });
-  overlay.appendChild(box);
-
-  const row = document.createElement("div");
-  row.className = "overlay-row";
-  row.style.left = `${rowConfig.box.x}px`;
-  row.style.top = `${rowConfig.box.y}px`;
-  const segments = [];
-
-  for (const config of rowConfig.segments) {
-    const segment = document.createElement("span");
-    segment.className = "overlay-segment";
-    segment.style.top = `${config.va}px`;
-    segment.textContent = config.value
-      ? config.text.replace(
-        config.value === "date" ? "DD/MM/YYYY" : "HH:MM:SS",
-        value[config.value]
-      )
-      : config.text;
-    row.appendChild(segment);
-    segments.push(segment);
-  }
-
-  overlay.appendChild(row);
-  return segments;
-}
-
-function colonBounds(segment) {
-  const textNode = segment.firstChild;
-  const colonIndex = textNode.textContent.indexOf(":");
-  const range = document.createRange();
-  range.setStart(textNode, colonIndex);
-  range.setEnd(textNode, colonIndex + 1);
-  return range.getBoundingClientRect();
-}
-
 function createIssueOverlay(pageWrapper, viewport) {
+  const coordinateSpace = document.createElement("div");
+  coordinateSpace.className = "overlay-coordinate-space";
+  coordinateSpace.style.width = `${viewport.width}px`;
+  coordinateSpace.style.height = `${viewport.height}px`;
+
   const overlay = document.createElement("div");
-  overlay.className = "overlay-coordinate-space";
-  overlay.style.width = `${viewport.width}px`;
-  overlay.style.height = `${viewport.height}px`;
+  overlay.className = "issue-overlay";
+  overlay.style.setProperty("--overlay-x", `${OVERLAY_CONFIG.x}px`);
+  overlay.style.setProperty("--overlay-y", `${OVERLAY_CONFIG.y}px`);
+  overlay.style.setProperty(
+    "--colon-offset-x",
+    `${OVERLAY_CONFIG.colonOffsetX}px`
+  );
+  overlay.style.setProperty(
+    "--overlay-font-size",
+    `${OVERLAY_CONFIG.fontSizePx}px`
+  );
+  overlay.style.setProperty("--row-gap", `${OVERLAY_CONFIG.rowGapPx}px`);
+  overlay.style.setProperty("--mask-width", `${OVERLAY_CONFIG.maskWidth}px`);
+  overlay.style.setProperty("--mask-height", `${OVERLAY_CONFIG.maskHeight}px`);
 
-  const dateTime = localDateTime();
-  const dateSegments = addRow(overlay, "date", dateTime);
-  const timeSegments = addRow(overlay, "time", dateTime);
-  pageWrapper.appendChild(overlay);
+  const dateValue = document.createElement("span");
+  const timeValue = document.createElement("span");
+  const rows = [
+    { label: "ইস্যুর তারিখ", value: dateValue },
+    { label: "ইস্যুর সময়", value: timeValue }
+  ];
 
-  function alignColons() {
-    timeSegments[2].style.left = "0px";
-    const dateColon = colonBounds(dateSegments[1]);
-    const timeColon = colonBounds(timeSegments[2]);
-    const delta = dateColon.left - timeColon.left;
-    timeSegments[2].style.left = `${delta}px`;
+  for (const { label, value } of rows) {
+    const row = document.createElement("div");
+    row.className = "overlay-row";
+
+    const labelElement = document.createElement("span");
+    labelElement.className = "overlay-label";
+    labelElement.textContent = label;
+
+    value.className = "overlay-value";
+    row.append(labelElement, value);
+    overlay.appendChild(row);
   }
 
-  document.fonts.ready.then(alignColons);
-  alignColons();
-  return overlay;
+  function updateDateTime() {
+    const dateTime = localDateTime();
+    dateValue.textContent = `: ${dateTime.date}`;
+    timeValue.textContent = `: ${dateTime.time}`;
+  }
+
+  updateDateTime();
+  window.setInterval(updateDateTime, 1000);
+
+  coordinateSpace.appendChild(overlay);
+  pageWrapper.appendChild(coordinateSpace);
+  return coordinateSpace;
 }
 
 function updateOverlayScale({ wrapper, overlay, viewport }) {
   if (!overlay) return;
   const scale = wrapper.clientWidth / viewport.width;
   overlay.style.transform = `scale(${scale})`;
+}
+
+function logPdfCoordinates(event, wrapper, viewport, pageNumber) {
+  const bounds = wrapper.getBoundingClientRect();
+  const scale = bounds.width / viewport.width;
+  const [x, y] = viewport.convertToPdfPoint(
+    (event.clientX - bounds.left) / scale,
+    (event.clientY - bounds.top) / scale
+  );
+  console.log(`Page ${pageNumber} PDF coordinates:`, {
+    x: Number(x.toFixed(2)),
+    y: Number(y.toFixed(2))
+  });
 }
 
 async function renderPages() {
@@ -195,6 +174,9 @@ try {
     wrapper.style.setProperty("--page-width", `${viewport.width}px`);
     wrapper.appendChild(canvas);
     pagesElement.appendChild(wrapper);
+    wrapper.addEventListener("click", event => {
+      logPdfCoordinates(event, wrapper, viewport, pageNumber);
+    });
 
     const overlay = pageNumber === 1
       ? createIssueOverlay(wrapper, viewport)

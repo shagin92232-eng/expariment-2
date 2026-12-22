@@ -13,6 +13,7 @@
     #pages {
       display: flex;
       flex-direction: column;
+      justify-content: flex-start;
       align-items: flex-start;
       overflow-x: auto;
       width: 100%;
@@ -21,6 +22,7 @@
     .pdf-page {
       position: relative;
       width: min(100%, var(--page-width));
+      align-self: flex-start;
       flex: none;
       margin: 0 0 12px;
     }
@@ -39,36 +41,47 @@
       position: absolute;
       top: 0;
       left: 0;
-      overflow: visible;
       transform-origin: top left;
       pointer-events: none;
     }
 
-    .overlay-box {
+    .issue-overlay {
       position: absolute;
-      box-sizing: border-box;
-      background: #ffffff;
-    }
-
-    .overlay-row {
-      position: absolute;
-      left: 0;
-      overflow: visible;
-      white-space: pre;
+      top: var(--overlay-y);
+      left: var(--overlay-x);
+      display: grid;
+      grid-template-rows: repeat(2, var(--mask-height));
+      row-gap: var(--row-gap);
+      width: var(--mask-width);
       font-family: sans-serif;
-      font-size: 17pt;
+      font-size: var(--overlay-font-size);
       line-height: 1;
       color: #000000;
     }
 
-    .overlay-segment {
-      display: inline-block;
-      overflow: visible;
+    .overlay-row {
       position: relative;
-      white-space: pre;
+      display: grid;
+      grid-template-columns: var(--colon-offset-x) minmax(0, 1fr);
+      align-items: center;
+      box-sizing: border-box;
+      width: var(--mask-width);
+      height: var(--mask-height);
+      overflow: hidden;
+      background-color: #ffffff;
+      line-height: 1;
+      white-space: nowrap;
     }
 
-    .debug-coords .overlay-box {
+    .overlay-label,
+    .overlay-value {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .debug-coords .overlay-row {
       outline: 1px solid #ff0000;
       background: rgb(255 255 255 / 75%);
     }
