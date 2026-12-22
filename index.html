@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF Viewer</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    #pages {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    .pdf-page {
+      position: relative;
+      width: min(100%, var(--page-width));
+      flex: none;
+      margin: 0 0 12px;
+    }
+
+    .pdf-page canvas {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .overlay-coordinate-space {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .overlay-box {
+      position: absolute;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .overlay-row {
+      position: absolute;
+      left: 0;
+      overflow: visible;
+      white-space: pre;
+      font-family: sans-serif;
+      font-size: 17pt;
+      line-height: 1;
+      color: #000000;
+    }
+
+    .overlay-segment {
+      display: inline-block;
+      overflow: visible;
+      position: relative;
+      white-space: pre;
+    }
+
+    .debug-coords .overlay-box {
+      outline: 1px solid #ff0000;
+      background: rgb(255 255 255 / 75%);
+    }
+
+    .debug-coords .overlay-row::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 5px;
+      height: 5px;
+      background: #ff0000;
+      content: "";
+    }
+
+    #error {
+      padding: 12px;
+      font-family: sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <main id="pages"></main>
+  <p id="error" role="alert" hidden>Unable to load the PDF.</p>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
