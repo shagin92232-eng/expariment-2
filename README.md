@@ -1,7 +1,5 @@
 # expariment-2
 
-Static GitHub Pages PDF.js viewer. The live issue date and time are rendered
-over the first PDF page. Position, column alignment, font size, row spacing,
-and mask size are configurable through `OVERLAY_CONFIG` in `app.js`. The
-date and time use the viewer's local timezone and refresh every second with
-English ASCII digits.
+A static page with a 994 x 1280 white canvas showing the issue date and time.
+The values use Asia/Dhaka time and English digits, and remain frozen until
+the page is opened again or restored from the browser back/forward cache.

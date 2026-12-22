@@ -1,111 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Viewer</title>
+  <title>Issue Date and Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400&family=Roboto:wght@400&display=swap"
+    rel="stylesheet">
   <style>
     body {
       margin: 0;
-      padding: 0;
+      background: #ffffff;
     }
 
-    #pages {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: flex-start;
-      overflow-x: auto;
-      width: 100%;
-    }
-
-    .pdf-page {
-      position: relative;
-      width: min(100%, var(--page-width));
-      align-self: flex-start;
-      flex: none;
-      margin: 0 0 12px;
-    }
-
-    .pdf-page canvas {
+    canvas {
       display: block;
-      width: 100%;
-      max-width: 100%;
+      width: min(100%, 994px);
       height: auto;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-
-    .overlay-coordinate-space {
-      position: absolute;
-      top: 0;
-      left: 0;
-      transform-origin: top left;
-      pointer-events: none;
-    }
-
-    .issue-overlay {
-      position: absolute;
-      top: var(--overlay-y);
-      left: var(--overlay-x);
-      display: grid;
-      grid-template-rows: repeat(2, var(--mask-height));
-      row-gap: var(--row-gap);
-      width: var(--mask-width);
-      font-family: sans-serif;
-      font-size: var(--overlay-font-size);
-      line-height: 1;
-      color: #000000;
-    }
-
-    .overlay-row {
-      position: relative;
-      display: grid;
-      grid-template-columns: var(--colon-offset-x) minmax(0, 1fr);
-      align-items: center;
-      box-sizing: border-box;
-      width: var(--mask-width);
-      height: var(--mask-height);
-      overflow: hidden;
-      background-color: #ffffff;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .overlay-label,
-    .overlay-value {
-      display: block;
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-
-    .debug-coords .overlay-row {
-      outline: 1px solid #ff0000;
-      background: rgb(255 255 255 / 75%);
-    }
-
-    .debug-coords .overlay-row::before {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 5px;
-      height: 5px;
-      background: #ff0000;
-      content: "";
-    }
-
-    #error {
-      padding: 12px;
-      font-family: sans-serif;
     }
   </style>
 </head>
 <body>
-  <main id="pages"></main>
-  <p id="error" role="alert" hidden>Unable to load the PDF.</p>
-
+  <canvas id="issue-canvas" width="994" height="1280"
+    aria-label="ইস্যুর তারিখ এবং ইস্যুর সময়"></canvas>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
