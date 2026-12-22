@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF Viewer</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    #pages canvas {
+      display: block;
+      margin: 0 0 12px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    #error {
+      padding: 12px;
+      font-family: sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <main id="pages"></main>
+  <p id="error" role="alert" hidden>Unable to load the PDF.</p>
+
+  <script type="module">
+    import * as pdfjsLib from
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs";
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs";
+
+    const pagesElement = document.getElementById("pages");
+    const errorElement = document.getElementById("error");
+    const pageCanvases = [];
+    let renderTasks = [];
+    let renderGeneration = 0;
+    let resizeTimer;
+
+    async function renderPages() {
+      const generation = ++renderGeneration;
+
+      for (const task of renderTasks) {
+        task.cancel();
+      }
+      renderTasks = [];
+
+      const pixelRatio = window.devicePixelRatio || 1;
+
+      for (const { page, canvas, viewport } of pageCanvases) {
+        if (generation !== renderGeneration) return;
+
+        canvas.width = Math.ceil(viewport.width * pixelRatio);
+        canvas.height = Math.ceil(viewport.height * pixelRatio);
+        canvas.style.width = `${viewport.width}px`;
+
+        const task = page.render({
+          canvasContext: canvas.getContext("2d"),
+          viewport,
+          transform: [pixelRatio, 0, 0, pixelRatio, 0, 0]
+        });
+
+        renderTasks.push(task);
+
+        try {
+          await task.promise;
+        } catch (error) {
+          if (error.name !== "RenderingCancelledException") {
+            throw error;
+          }
+        }
+      }
+    }
+
+    function scheduleRender() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        renderPages().catch(() => {
+          errorElement.hidden = false;
+        });
+      }, 120);
+    }
+
+    try {
+      const pdf = await pdfjsLib.getDocument("./document.pdf").promise;
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement("canvas");
+
+        pagesElement.appendChild(canvas);
+        pageCanvases.push({ page, canvas, viewport });
+      }
+
+      await renderPages();
+      window.addEventListener("resize", scheduleRender);
+    } catch {
+      errorElement.hidden = false;
+    }
+  </script>
+</body>
+</html>
