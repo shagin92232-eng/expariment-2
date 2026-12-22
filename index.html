@@ -10,18 +10,77 @@
       padding: 0;
     }
 
-    #issue-datetime {
-      text-align: left;
+    #pages {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      overflow-x: auto;
+      width: 100%;
     }
 
-    #pages canvas {
-      display: block;
+    .pdf-page {
+      position: relative;
+      width: min(100%, var(--page-width));
+      flex: none;
       margin: 0 0 12px;
+    }
+
+    .pdf-page canvas {
+      display: block;
+      width: 100%;
       max-width: 100%;
       height: auto;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+    }
+
+    .overlay-coordinate-space {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .overlay-box {
+      position: absolute;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .overlay-row {
+      position: absolute;
+      left: 0;
+      overflow: visible;
+      white-space: pre;
+      font-family: sans-serif;
+      font-size: 17pt;
+      line-height: 1;
+      color: #000000;
+    }
+
+    .overlay-segment {
+      display: inline-block;
+      overflow: visible;
+      position: relative;
+      white-space: pre;
+    }
+
+    .debug-coords .overlay-box {
+      outline: 1px solid #ff0000;
+      background: rgb(255 255 255 / 75%);
+    }
+
+    .debug-coords .overlay-row::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 5px;
+      height: 5px;
+      background: #ff0000;
+      content: "";
     }
 
     #error {
@@ -31,106 +90,9 @@
   </style>
 </head>
 <body>
-  <p id="issue-datetime">ইস্যুর  তারিখ : <span id="issue-date">DD/MM/YYYY</span><br>ইস্যুর  সময় : <span id="issue-time">HH:MM:SS</span></p>
   <main id="pages"></main>
   <p id="error" role="alert" hidden>Unable to load the PDF.</p>
 
-  <script type="module">
-    import * as pdfjsLib from
-      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs";
-
-    document.addEventListener("contextmenu", event => event.preventDefault());
-    document.addEventListener("dragstart", event => event.preventDefault());
-
-    const now = new Date();
-    const dateTimeParts = new Intl.DateTimeFormat("en-GB-u-nu-latn", {
-      timeZone: "Asia/Dhaka",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23"
-    }).formatToParts(now);
-    const datePart = type => dateTimeParts.find(part => part.type === type).value;
-
-    document.getElementById("issue-date").textContent =
-      `${datePart("day")}/${datePart("month")}/${datePart("year")}`;
-    document.getElementById("issue-time").textContent =
-      `${datePart("hour")}:${datePart("minute")}:${datePart("second")}`;
-
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs";
-
-    const pagesElement = document.getElementById("pages");
-    const errorElement = document.getElementById("error");
-    const pageCanvases = [];
-    let renderTasks = [];
-    let renderGeneration = 0;
-    let resizeTimer;
-
-    async function renderPages() {
-      const generation = ++renderGeneration;
-
-      for (const task of renderTasks) {
-        task.cancel();
-      }
-      renderTasks = [];
-
-      const pixelRatio = window.devicePixelRatio || 1;
-
-      for (const { page, canvas, viewport } of pageCanvases) {
-        if (generation !== renderGeneration) return;
-
-        canvas.width = Math.ceil(viewport.width * pixelRatio);
-        canvas.height = Math.ceil(viewport.height * pixelRatio);
-        canvas.style.width = `${viewport.width}px`;
-
-        const task = page.render({
-          canvasContext: canvas.getContext("2d"),
-          viewport,
-          transform: [pixelRatio, 0, 0, pixelRatio, 0, 0]
-        });
-
-        renderTasks.push(task);
-
-        try {
-          await task.promise;
-        } catch (error) {
-          if (error.name !== "RenderingCancelledException") {
-            throw error;
-          }
-        }
-      }
-    }
-
-    function scheduleRender() {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        renderPages().catch(() => {
-          errorElement.hidden = false;
-        });
-      }, 120);
-    }
-
-    try {
-      const pdf = await pdfjsLib.getDocument("./document.pdf").promise;
-
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const viewport = page.getViewport({ scale: 1.5 });
-        const canvas = document.createElement("canvas");
-
-        pagesElement.appendChild(canvas);
-        pageCanvases.push({ page, canvas, viewport });
-      }
-
-      await renderPages();
-      window.addEventListener("resize", scheduleRender);
-    } catch {
-      errorElement.hidden = false;
-    }
-  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
