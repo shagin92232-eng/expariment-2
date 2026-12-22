@@ -19,6 +19,9 @@
       margin: 0 0 12px;
       max-width: 100%;
       height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #error {
@@ -35,6 +38,9 @@
   <script type="module">
     import * as pdfjsLib from
       "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs";
+
+    document.addEventListener("contextmenu", event => event.preventDefault());
+    document.addEventListener("dragstart", event => event.preventDefault());
 
     const now = new Date();
     const dateTimeParts = new Intl.DateTimeFormat("en-GB-u-nu-latn", {
