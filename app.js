@@ -184,7 +184,7 @@ function scheduleRender() {
 }
 
 try {
-  const pdf = await pdfjsLib.getDocument("./document.pdf").promise;
+  const pdf = await pdfjsLib.getDocument("./exparement.pdf").promise;
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     const page = await pdf.getPage(pageNumber);
